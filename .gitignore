@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+venv/
+.vscode/
+.idea/
+data/flickr8k/Flicker8k_Dataset/
+data/flickr8k/*.txt
+checkpoints/*.pt
+*.log
+reports/preds_*.json

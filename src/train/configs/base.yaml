@@ -1,0 +1,29 @@
+# Baseline Configuration
+data:
+  root_dir: data/flickr8k
+  num_workers: 4
+tokenizer:
+  min_freq: 2
+  max_len: 30
+model:
+  encoder:
+    pretrained: true
+    frozen: true
+  decoder:
+    embed_dim: 256
+    hidden_dim: 512
+    num_layers: 1
+    dropout: 0.5
+training:
+  device: cuda
+  amp_enabled: true
+  batch_size: 64
+  epochs: 20
+  seed: 42
+  optimizer:
+    name: AdamW
+    lr: 0.001
+    weight_decay: 0.01
+  checkpoint:
+    save_dir: checkpoints
+    save_every: 1

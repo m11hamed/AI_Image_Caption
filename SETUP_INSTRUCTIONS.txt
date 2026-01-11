@@ -1,0 +1,56 @@
+================================================================================
+MANUAL SETUP INSTRUCTIONS - Run in PowerShell as Administrator
+================================================================================
+
+Step 1: Open PowerShell as Administrator
+-----------------------------------------
+1. Press Windows + X
+2. Select "Windows PowerShell (Admin)" or "Terminal (Admin)"
+3. Navigate to E:\AI_Image_Caption
+
+Step 2: Create Subdirectories
+------------------------------
+Run these commands one by one:
+
+cd E:\AI_Image_Caption
+
+mkdir data\flickr8k
+mkdir src\data
+mkdir src\models
+mkdir src\train
+mkdir src\train\configs
+mkdir src\eval
+
+Step 3: Create Python package files
+------------------------------------
+New-Item -ItemType File -Path src\__init__.py -Value "# Auto-generated"
+New-Item -ItemType File -Path src\data\__init__.py -Value "# Auto-generated"
+New-Item -ItemType File -Path src\models\__init__.py -Value "# Auto-generated"
+New-Item -ItemType File -Path src\train\__init__.py -Value "# Auto-generated"
+New-Item -ItemType File -Path src\eval\__init__.py -Value "# Auto-generated"
+
+Step 4: Create .gitkeep files
+------------------------------
+New-Item -ItemType File -Path data\flickr8k\.gitkeep
+New-Item -ItemType File -Path checkpoints\.gitkeep
+
+Step 5: Verify structure
+-------------------------
+tree /F
+
+You should see:
+E:\AI_IMAGE_CAPTION
+├───checkpoints
+├───data
+│   └───flickr8k
+├───reports
+└───src
+    ├───data
+    ├───eval
+    ├───models
+    └───train
+        └───configs
+
+================================================================================
+After completing these steps, reply to Claude that the structure is ready!
+================================================================================
