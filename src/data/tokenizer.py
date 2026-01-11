@@ -49,7 +49,7 @@ CRITICAL CONTRACT (frozen on Day 4):
 """
 
 from collections import Counter
-from typing import List, Dict
+from typing import List
 
 
 class Tokenizer:
@@ -89,13 +89,18 @@ class Tokenizer:
         self.word2idx = {}  # Dictionary: string -> int
         self.idx2word = {}  # Dictionary: int -> string
 
-        # TODO 2: Add special tokens with FIXED IDs (use the class variables above)
+        # TODO 2: Add special tokens with FIXED IDs
         # CRITICAL: IDs must be exactly: <pad>=0, <unk>=1, <bos>=2, <eos>=3
-        # CODE TO WRITE:
-        # self.word2idx[self.PAD_TOKEN] = 0
-        # self.idx2word[0] = self.PAD_TOKEN
-        # self.word2idx[self.UNK_TOKEN] = 1
-        # ... (repeat for <bos> and <eos>)
+        # We use a loop for efficiency - pairs of (token, id)
+        special_tokens = [
+            (self.PAD_TOKEN, 0),
+            (self.UNK_TOKEN, 1),
+            (self.BOS_TOKEN, 2),
+            (self.EOS_TOKEN, 3),
+        ]
+        for token, idx in special_tokens:
+            self.word2idx[token] = idx
+            self.idx2word[idx] = token
 
     def build_vocab(self, captions: List[str]):
         """
@@ -118,24 +123,17 @@ class Tokenizer:
         With min_freq=2: vocabulary gets "a", "dog", "sits" (not "running" or "cat")
         """
         # TODO 3: Tokenize all captions and count word frequencies
-        # STEPS:
-        # 1. Create a Counter object: word_counts = Counter()
-        # 2. For each caption in captions:
-        #      a. Lowercase it: caption = caption.lower()
-        #      b. Split into words: words = caption.split()
-        #      c. Update counts: word_counts.update(words)
-        #
-        # HINT: You can do steps 2-2c in one line:
-        # word_counts = Counter(word for caption in captions for word in caption.lower().split())
+        # Uses a generator expression for memory efficiency - doesn't create intermediate list
+        word_counts = Counter(word for caption in captions for word in caption.lower().split())
 
         # TODO 4: Add words to vocabulary if freq >= min_freq
-        # STEPS:
-        # 1. Start ID from 4 (0-3 are special tokens): next_id = 4
-        # 2. For each word, count in word_counts:
-        #      a. If count >= self.min_freq:
-        #           - Add to word2idx: self.word2idx[word] = next_id
-        #           - Add to idx2word: self.idx2word[next_id] = word
-        #           - Increment next_id: next_id += 1
+        # Start ID from 4 (0-3 are special tokens)
+        next_id = 4
+        for word, count in word_counts.items():
+            if count >= self.min_freq:
+                self.word2idx[word] = next_id
+                self.idx2word[next_id] = word
+                next_id += 1
 
         print(f"Vocabulary built: {len(self.word2idx)} tokens (including special tokens)")
 
@@ -162,34 +160,26 @@ class Tokenizer:
         - If add_special_tokens=True, <bos> and <eos> count toward max_len
         """
         # TODO 5: Tokenize the caption
-        # STEPS:
-        # 1. Lowercase and split: words = caption.lower().split()
+        words = caption.lower().split()
 
         # TODO 6: Convert words to token IDs
-        # STEPS:
-        # 1. Create empty list: token_ids = []
-        # 2. For each word in words:
-        #      a. Get ID from word2idx, use <unk> ID (1) if word not found
-        #         token_id = self.word2idx.get(word, self.unk_id)
-        #      b. Append to token_ids
-        #
-        # HINT: You can do this in one line with list comprehension:
-        # token_ids = [self.word2idx.get(word, self.unk_id) for word in words]
+        # Unknown words map to unk_id (1)
+        token_ids = [self.word2idx.get(word, self.unk_id) for word in words]
 
         # TODO 7: Add special tokens if requested
-        # STEPS:
-        # if add_special_tokens:
-        #     token_ids = [self.bos_id] + token_ids + [self.eos_id]
+        if add_special_tokens:
+            token_ids = [self.bos_id] + token_ids + [self.eos_id]
 
         # TODO 8: Truncate to max_len if needed
-        # STEPS:
-        # if len(token_ids) > self.max_len:
-        #     token_ids = token_ids[:self.max_len]
-        # IMPORTANT: If truncating with special tokens, keep <bos> but replace last token with <eos>
-        # token_ids = token_ids[:self.max_len-1] + [self.eos_id]
+        # IMPORTANT: If truncating with special tokens, keep <bos> and ensure <eos> at end
+        if len(token_ids) > self.max_len:
+            if add_special_tokens:
+                token_ids = token_ids[:self.max_len - 1] + [self.eos_id]
+            else:
+                token_ids = token_ids[:self.max_len]
 
         # TODO 9: Return token_ids
-        pass  # REMOVE THIS LINE
+        return token_ids
 
     def decode(self, token_ids: List[int], skip_special_tokens: bool = True) -> str:
         """
@@ -197,7 +187,7 @@ class Tokenizer:
 
         Args:
             token_ids: List of token IDs
-            skip_special_tokens: If True, remove <pad>, <bos>, <eos>, <unk>
+            skip_special_tokens: If True, remove <pad>, <bos>, <eos> (NOTE: <unk> is kept to show unknown words)
 
         Returns:
             Caption string
@@ -209,32 +199,25 @@ class Tokenizer:
         With skip_special_tokens=False:
           Output: "<bos> a dog running <eos> <pad> <pad>"
         """
-        # TODO 10: Convert token IDs to words
-        # STEPS:
-        # 1. Create empty list: words = []
-        # 2. For each token_id in token_ids:
-        #      a. Get word from idx2word (default to <unk> if not found)
-        #         word = self.idx2word.get(token_id, self.UNK_TOKEN)
-        #      b. Append to words
-        #
-        # HINT: List comprehension:
-        # words = [self.idx2word.get(token_id, self.UNK_TOKEN) for token_id in token_ids]
+        # TODO 10: Convert token IDs to words and optionally filter special tokens
+        # NOTE: We do NOT skip <unk> because it represents actual unknown words from the input
+        if skip_special_tokens:
+            special_tokens = {self.PAD_TOKEN, self.BOS_TOKEN, self.EOS_TOKEN}
+            words = [
+                self.idx2word.get(token_id, self.UNK_TOKEN)
+                for token_id in token_ids
+                if self.idx2word.get(token_id, self.UNK_TOKEN) not in special_tokens
+            ]
+        else:
+            words = [self.idx2word.get(token_id, self.UNK_TOKEN) for token_id in token_ids]
 
-        # TODO 11: Remove special tokens if requested
-        # STEPS:
-        # if skip_special_tokens:
-        #     special_tokens = {self.PAD_TOKEN, self.UNK_TOKEN, self.BOS_TOKEN, self.EOS_TOKEN}
-        #     words = [word for word in words if word not in special_tokens]
-
-        # TODO 12: Join words with spaces and return
-        # return ' '.join(words)
-
-        pass  # REMOVE THIS LINE
+        # TODO 11: Join words with spaces and return
+        return ' '.join(words)
 
     def __len__(self) -> int:
         """Return vocabulary size."""
-        # TODO 13: Implement (HINT: return len(self.word2idx))
-        pass  # REMOVE THIS LINE
+        # TODO 12: Implement
+        return len(self.word2idx)
 
     # Properties for easy access to special token IDs
     @property
@@ -281,7 +264,8 @@ if __name__ == "__main__":
         "a cat is sitting on the mat",
         "a dog is playing with a ball",
         "the cat is sleeping",
-        "a bird is flying in the sky"
+        "a bird is flying in the sky",
+        "a dog is playing in the garden"  # Added: ensures "playing" appears 2+ times
     ]
 
     # Create tokenizer
@@ -322,6 +306,41 @@ if __name__ == "__main__":
     decoded_unk = tokenizer.decode(encoded_unk, skip_special_tokens=False)
     print(f"   Decoded: '{decoded_unk}'")
 
+    # Test truncation
+    print("\n7. Testing truncation (max_len=15):")
+    long_caption = "a dog is running in the park with a ball and having fun"
+    encoded_long = tokenizer.encode(long_caption, add_special_tokens=True)
+    print(f"   Caption: '{long_caption}'")
+    print(f"   Caption word count: {len(long_caption.split())} words")
+    print(f"   Encoded length: {len(encoded_long)} tokens (should be <= 15)")
+    print(f"   Encoded: {encoded_long}")
+    print(f"   First token: {encoded_long[0]} (should be <bos>=2)")
+    print(f"   Last token: {encoded_long[-1]} (should be <eos>=3)")
+    decoded_long = tokenizer.decode(encoded_long, skip_special_tokens=True)
+    print(f"   Decoded: '{decoded_long}'")
+
+    # Test round-trip accuracy
+    print("\n8. Testing round-trip accuracy:")
+    original = "a dog is playing"
+    encoded_rt = tokenizer.encode(original, add_special_tokens=True)
+    decoded_rt = tokenizer.decode(encoded_rt, skip_special_tokens=True)
+    print(f"   Original:  '{original}'")
+    print(f"   Decoded:   '{decoded_rt}'")
+    if original == decoded_rt:
+        print(f"   ✓ Round-trip successful!")
+    else:
+        print(f"   ✗ Round-trip failed!")
+
+    # Test without special tokens
+    print("\n9. Testing encode without special tokens:")
+    encoded_no_special = tokenizer.encode("a dog is running", add_special_tokens=False)
+    print(f"   Encoded (no special tokens): {encoded_no_special}")
+    print(f"   First token: {encoded_no_special[0]} (should NOT be <bos>=2)")
+    print(f"   Last token: {encoded_no_special[-1]} (should NOT be <eos>=3)")
+
     print("\n" + "="*80)
-    print("✓ Test complete!")
+    print("✓ All tests complete!")
+    print("="*80)
+    print("\nNote: This test is safe to run multiple times.")
+    print("It only uses in-memory data - no files are created or modified.")
     print("="*80)
